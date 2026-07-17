@@ -1,117 +1,203 @@
-# Vroom — Vehicle Rental Service Management System
+# Vroom — Vehicle Rental Service Management System (VRSMS)
 
-A full-stack web app for a multi-branch car & bike rental company, built as a **Database Management Systems course project** (Group 6). It covers the complete rental lifecycle: customer registration with licence verification, a searchable catalogue with branch-level availability, date-range reservations with one-way drop-off, pickup/return handling, pre-/post-rental inspections with damage reports, itemized billing, maintenance tracking, and management reporting.
-
-> **Status:** Frontend complete (all phases). The PostgreSQL/Supabase schema exists and is wired up; remaining database-hardening work (rule-enforcing triggers, indexes, views, photo table) is documented in [plan/db-plan.md](plan/db-plan.md).
+**DBMS Course Project · Group 6.** A multi-branch car-and-bike rental system covering the full
+rental lifecycle: customer registration & licence verification, a searchable catalogue with
+date-range availability, reservations with one-way drop-off, pickup & return, inspections &
+damage reports, itemized billing, maintenance, and management reports.
 
 ---
 
-## Tech stack
+## 1. Technology stack (as specified in the FSD)
 
 | Layer | Technology |
 |---|---|
-| Framework | [TanStack Start](https://tanstack.com/start) (React 19, SSR) + Vite 7 |
-| Routing | TanStack Router (file-based, `src/routes/`) |
-| UI | [shadcn/ui](https://ui.shadcn.com) (Radix primitives) + Tailwind CSS v4 |
-| Backend / DB | [Supabase](https://supabase.com) (PostgreSQL + Auth + RLS) |
-| Forms / validation | react-hook-form + zod |
-| Icons | lucide-react · Toasts: sonner |
+| Database | **PostgreSQL** — schema with constraints, indexes, views, and triggers (the graded core) |
+| Backend / API | **Node.js via Next.js API routes** — REST-style endpoints under `pages/api/` |
+| Front end | **Next.js (React) + TypeScript**, Pages Router, **Tailwind CSS** |
+| Auth & access | **bcrypt-hashed passwords + JWT** (httpOnly cookie), role-based access for the **5 roles** |
+| DB access | `pg` (node-postgres) connection pool. No ORM, no cloud services. |
+
+Everything runs locally against a standard PostgreSQL instance.
 
 ---
 
-## Getting started
+## 2. Prerequisites
 
-### Prerequisites
-- **Node.js 20+** (developed on v24) and **npm**
+- **PostgreSQL 14+** (developed on 18) installed and running.
+- **Node.js 18+** and npm.
 
-### 1. Install dependencies
-This project was exported from Lovable (built with bun), so install with legacy peer-dep resolution:
-```bash
-npm install --legacy-peer-deps
+---
+
+## 3. Setup — step by step
+
+### 3.1 Make sure the PostgreSQL server is running
+
+If `psql` says *"connection refused"*, the server is stopped. Start it (one line, in an
+**Administrator** PowerShell — adjust `18` to your version):
+
+```powershell
+& "C:\Program Files\PostgreSQL\18\bin\pg_ctl.exe" start -D "C:\Program Files\PostgreSQL\18\data" -l "C:\Program Files\PostgreSQL\18\data\log\manual_start.log"
 ```
 
-### 2. Environment variables
-A `.env` is included with the project's Supabase credentials. If you point at your own Supabase instance, set:
-```
-VITE_SUPABASE_URL="https://<project>.supabase.co"
-VITE_SUPABASE_PUBLISHABLE_KEY="<anon-key>"
+Verify it's listening:
+
+```powershell
+Test-NetConnection localhost -Port 5432   # expect TcpTestSucceeded : True
 ```
 
-### 3. Run the dev server
-```bash
+(Optional, so it auto-starts on boot:
+`& "...\pg_ctl.exe" register -N "postgresql-18" -D "...\data" -S auto`.)
+
+### 3.2 Create the database and load the schema + demo data
+
+Open **SQL Shell (psql)** (Start menu), press Enter through the prompts, enter your
+`postgres` password, then run:
+
+```sql
+CREATE DATABASE vroom;
+\c vroom
+\i 'D:/Vroom/db/schema.sql'   -- tables, constraints, BR-1..BR-4 triggers, indexes, views
+\i 'D:/Vroom/db/seed.sql'     -- demo branches, categories, vehicles
+```
+
+Use **forward slashes** in the paths, even on Windows. Expected: a stream of `CREATE …`
+messages ending in `COMMIT`, then `INSERT 0 2`, `INSERT 0 3`, `INSERT 0 6`.
+
+### 3.3 Install dependencies
+
+```powershell
+npm install
+```
+
+### 3.4 Configure environment
+
+```powershell
+copy .env.example .env.local
+```
+
+Edit `.env.local` and set your real Postgres password + any random secret:
+
+```
+DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/vroom
+JWT_SECRET=any-long-random-string
+```
+
+### 3.5 Create the demo login accounts
+
+This hashes the passwords with bcrypt and inserts all five accounts (§4):
+
+```powershell
+npm run seed:users
+```
+
+### 3.6 Start the app
+
+```powershell
 npm run dev
 ```
-Open **http://localhost:8080**.
 
-### Available scripts
-| Script | Description |
+Open **http://localhost:3000**.
+
+---
+
+## 4. Pre-added users (created by `npm run seed:users`)
+
+**Every demo account uses the password: `password123`**
+
+| # | Email | Password | Role | What they can do |
+|---|---|---|---|---|
+| 1 | `admin@vroom.example` | `password123` | **Administrator** | Everything: branches, staff accounts & roles, system reports — plus all staff/fleet screens |
+| 2 | `staff@vroom.example` | `password123` | **Branch Staff** | Confirm reservations, verify licences, pickup, return, generate & settle bills |
+| 3 | `manager@vroom.example` | `password123` | **Fleet Manager** | Manage vehicles & categories, availability blocks, utilization & revenue reports |
+| 4 | `tech@vroom.example` | `password123` | **Maintenance Technician** | Schedule/close maintenance jobs (auto-blocks the vehicle, sets out-of-service) |
+| 5 | `customer@vroom.example` | `password123` | **Customer** | Browse, reserve, view bookings & bills, manage licences. **Has a verified LMV licence** so it can book immediately |
+
+You can also create a brand-new customer from the **Register** page. New staff/admins are
+created **inside the app** by an administrator (Admin → Staff & roles) — there is no
+self-registration for staff (this is intentional RBAC).
+
+### The five roles (FSD §6)
+
+`customer` · `branch_staff` · `fleet_manager` · `maintenance_technician` · `administrator`.
+A customer row implies the `customer` role; a staff row carries one of the four back-office
+roles. Each login lands on its own home page, and the top-nav only shows sections the role may use.
+
+---
+
+## 5. How to use it (typical demo flow)
+
+1. **Customer** (`customer@vroom.example`) → **Vehicles** → open a car → pick dates & branches →
+   **Confirm reservation**. It is created as **confirmed** because this customer already has a
+   verified LMV licence. (A customer without a verified licence is rejected — that's BR-3.)
+2. **Branch Staff / Admin** → **Staff → Reservations & licences**:
+   - **Verify licences** awaiting approval (needed before a customer can book).
+   - **Confirm** any `pending` reservation, then **Pick up** a confirmed one → records a
+     pre-rental inspection and creates the rental (vehicle becomes `rented`).
+   - **Return** the rental → post-rental inspection + optional damage reports →
+     the system generates the **itemized bill** (duration + extra-km + fuel + damage + 18% tax).
+   - **Bills** → **Mark paid**.
+3. **Fleet Manager** → **Fleet** → add vehicles/categories, set availability blocks, view reports.
+4. **Maintenance Technician** → **Maintenance** → schedule a job (auto-creates an availability
+   block so the vehicle can't be reserved — BR-2); **Complete** it to restore the vehicle.
+5. **Administrator** → **Admin** → branches, staff & roles, and the operations report
+   (outstanding bills, active rentals, maintenance cost per branch).
+
+> **"Accepting" reservations:** normal customer bookings are auto-confirmed by the database
+> (BR-1/2/3 pass at booking time), so there's nothing to approve — you just handle
+> **pickup → return → billing** from *Staff → Reservations & licences*. Any `pending`
+> reservation there has a **Confirm** button.
+
+---
+
+## 6. Business rules — enforced in the database (FSD §7)
+
+| Rule | Enforcement (see `db/schema.sql`) |
 |---|---|
-| `npm run dev` | Start the Vite dev server (HMR) |
-| `npm run build` | Production build |
-| `npm run preview` | Preview the production build |
-| `npm run lint` | Run ESLint |
-| `npm run format` | Format with Prettier |
+| **BR-1** no overlapping reservations | GiST **exclusion constraint** on `(vehicle_id, tstzrange(start_date,end_date))` |
+| **BR-2** no reservation during a maintenance/availability block | trigger `reservation_block_overlap` |
+| **BR-3** verified, class-matching licence before confirm | trigger `reservation_licence_check` |
+| **BR-4** damage charges need a post-inspection + damage report | trigger `bill_damage_evidence` |
+
+Plus integrity constraints: `end_date > start_date`, `odometer_in ≥ odometer_out`, fuel 0–100,
+bill total = Σ components + tax, unique `reg_no` / emails, `rentals.reservation_id` &
+`bills.rental_id` UNIQUE. To see a rule fire, try to book the same car for overlapping dates,
+or book a car that's under maintenance — the database rejects it and the message shows in the UI.
 
 ---
 
-## Features by role
+## 7. Project structure
 
-**Customer** — browse & filter the catalogue (category, fuel, branch, date-range availability), manage profile + driving licences, reserve a vehicle (with licence/availability checks), view bookings and itemized bills.
-
-**Branch Staff** — dashboard of pickups/returns/active rentals, confirm reservations, verify licences, record pre-/post-rental inspections, raise damage reports, generate itemized bills, mark bills paid.
-
-**Fleet Manager** (staff) — vehicle & category CRUD, availability blocks, utilization & revenue reports.
-
-**Maintenance** (staff) — schedule jobs that block availability and take a vehicle out of service, then complete to restore it.
-
-**Administrator** — manage branches, grant staff/admin roles, and view per-branch operations reports (outstanding bills, active rentals, maintenance cost).
-
-### First-time setup (roles)
-Roles are stored in Supabase. To unlock the back-office on a fresh system:
-1. Sign up / sign in, then go to **`/admin`** → **"Become the first admin"** (bootstraps the first administrator).
-2. **Admin → Branches**: add at least one branch.
-3. **Admin → Staff & roles**: grant yourself or others **staff/admin** and assign a branch.
-
-The header navigation is role-aware — Staff / Fleet / Admin links appear based on your role.
-
----
-
-## Project structure
 ```
-src/
-  routes/                 # file-based pages (TanStack Router)
-    index.tsx             # landing (animated hero)
-    auth.tsx, account.tsx
-    vehicles.index.tsx, vehicles.$id.tsx
-    bookings.index.tsx, bookings.$id.tsx
-    staff.*.tsx           # staff dashboard, pickup, return, bills, reservations
-    manage.*.tsx          # fleet: vehicles, categories, availability, reports
-    maintenance.index.tsx
-    admin.*.tsx           # admin: branches, staff/roles, reports
-  components/
-    ui/                   # shadcn/ui components
-    site-header.tsx, require-role.tsx
-  hooks/                  # use-auth, use-staff-profile
-  integrations/supabase/  # client + generated types
-  styles.css              # Tailwind + landing-hero animation
-supabase/migrations/      # database schema (SQL)
-plan/                     # project planning docs
+db/schema.sql          # all DDL: tables, constraints, triggers, indexes, views
+db/seed.sql            # demo branches, categories, vehicles
+scripts/seed-users.mjs # demo login accounts (bcrypt-hashed)
+lib/                   # db pool, auth (bcrypt/JWT), api guards, formatting
+pages/                 # React screens (Pages Router)
+pages/api/             # Node.js REST endpoints
+components/            # Layout (role-aware nav), shared UI
+plan/                  # buildplan.md, db-plan.md, frontend-plan.md
 ```
 
----
-
-## Database
-
-The schema (14 tables in 3NF: branches, staff, customers, driving_licences, vehicle_categories, vehicles, vehicle_availability, reservations, rentals, bills, inspections, damage_reports, maintenance, user_roles) lives in [`supabase/migrations/`](supabase/migrations/). Row-Level Security is enabled on every table; access is role-based.
-
-Business rules (no double-booking, maintenance-window blocks, licence-class match, damage-evidence) are currently checked in the application layer; moving them into database constraints/triggers — plus indexes, reporting views, and an `inspection_photos` table — is planned in [plan/db-plan.md](plan/db-plan.md).
+Reports read straight from database **views**: `v_fleet_utilization`, `v_revenue_per_category`,
+`v_outstanding_bills`, `v_active_rentals`, `v_maintenance_cost`.
 
 ---
 
-## Planning documents
-- [plan/frontend-plan.md](plan/frontend-plan.md) — frontend feature plan, phase breakdown, and build status (all phases ✅).
-- [plan/db-plan.md](plan/db-plan.md) — database state, gaps vs. the SRS, and the rule-enforcement / indexing / views roadmap.
+## 8. Troubleshooting
+
+- **`psql: connection refused`** → the server is stopped; run the `pg_ctl start` command in §3.1.
+- **`password authentication failed`** → wrong password in the psql prompt or in
+  `DATABASE_URL`. They must match your Postgres `postgres` user password.
+- **App loads but no vehicles** → you skipped `db/seed.sql` (§3.2).
+- **Login says "Invalid email or password"** → you skipped `npm run seed:users` (§3.5),
+  or you edited `.env.local` after starting the server (restart `npm run dev`).
+- **Changed `.env.local` or `tailwind.config.js`** → restart `npm run dev` (env/config are read at startup).
+- **pgAdmin won't open** → not needed; use SQL Shell (psql). pgAdmin being broken doesn't affect the app.
 
 ---
 
-*DBMS Course Project · Group 6 · Vehicle Rental Service Management System*
+## 9. Notes / out of scope (FSD §12)
+
+- Payment is recorded manually (no payment gateway).
+- Inspection photos use a URL field (object storage is a future enhancement).
+- See `plan/buildplan.md` for the full design rationale and FR mapping.

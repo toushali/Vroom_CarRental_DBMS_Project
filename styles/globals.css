@@ -1,0 +1,184 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  @apply bg-white text-gray-900 antialiased;
+}
+
+/* ============================================================
+   Landing hero: a car races in from the left, brakes at centre
+   to reveal the "Vroom" wordmark (skid marks + speed streaks),
+   then launches off to the right; tagline fades in after.
+   ============================================================ */
+.hero-stage { position: relative; height: 300px; overflow: hidden; }
+@media (min-width: 768px) { .hero-stage { height: 380px; } }
+
+/* The wordmark sits centred; the car passes over and reveals it. */
+.hero-wordmark {
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+  opacity: 0;
+  clip-path: inset(0 100% 0 0);
+  transform: translateY(8px);
+  animation: hero-word-in 0.75s cubic-bezier(0.22, 1, 0.36, 1) 1.85s forwards;
+  background: linear-gradient(180deg, #111827 0%, #4b5563 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@keyframes hero-word-in {
+  to { opacity: 1; clip-path: inset(0 0 0 0); transform: translateY(0); }
+}
+
+.hero-underline {
+  height: 5px;
+  border-radius: 999px;
+  background: #000;
+  transform: scaleX(0);
+  transform-origin: left center;
+  opacity: 0.85;
+  animation: hero-underline 0.55s cubic-bezier(0.22, 1, 0.36, 1) 2.15s forwards;
+}
+@keyframes hero-underline { to { transform: scaleX(1); } }
+
+/* Skid marks left under the braking point. */
+.hero-skid {
+  position: absolute;
+  bottom: 28%;
+  left: 41%;
+  width: 120px;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgba(17, 24, 39, 0.35));
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: right center;
+  animation: hero-skid 0.5s ease-out 1s forwards;
+  z-index: 1;
+}
+@keyframes hero-skid {
+  0% { opacity: 0; transform: scaleX(0); }
+  60% { opacity: 0.7; transform: scaleX(1); }
+  100% { opacity: 0.18; transform: scaleX(1); }
+}
+
+/* The moving car block. `left` carries it across the whole stage. */
+.hero-racer {
+  position: absolute;
+  top: 50%;
+  left: -32%;
+  width: 240px;
+  margin-top: -46px;
+  z-index: 3;
+  animation: hero-drive 3.4s cubic-bezier(0.4, 0, 0.2, 1) 0.2s forwards;
+}
+@media (min-width: 768px) { .hero-racer { width: 300px; margin-top: -54px; } }
+@keyframes hero-drive {
+  0% { left: -32%; }
+  26% { left: 38%; }   /* zoom to centre */
+  34% { left: 41%; }   /* sharp brake */
+  46% { left: 42%; }   /* brief hold */
+  70% { left: 122%; }  /* launch off right */
+  100% { left: 122%; }
+}
+
+/* Nested transform = brake nose-dip + launch squash, synced to the drive. */
+.hero-racer-body {
+  transform-origin: 60% 100%;
+  filter: drop-shadow(0 12px 14px rgba(8, 12, 24, 0.22));
+  animation: hero-brake 3.4s cubic-bezier(0.4, 0, 0.2, 1) 0.2s forwards;
+}
+@keyframes hero-brake {
+  0%, 24% { transform: scaleX(1.06) scaleY(0.99); }
+  31% { transform: rotate(3.5deg) scaleX(0.95); }
+  39% { transform: rotate(-1deg) scaleX(1.01); }
+  46% { transform: rotate(0deg) scaleX(1); }
+  58% { transform: scaleX(1.12) scaleY(0.96); }
+  100% { transform: scaleX(1.06); }
+}
+
+/* Speed streaks trailing the car; flicker off while braking. */
+.hero-streaks {
+  position: absolute;
+  right: 100%;
+  top: 18%;
+  width: 130px;
+  height: 64%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  padding-right: 6px;
+  animation: hero-streaks 3.4s linear 0.2s forwards;
+}
+.hero-streaks span {
+  display: block;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.5));
+}
+.hero-streaks span:nth-child(1) { width: 70%; }
+.hero-streaks span:nth-child(2) { width: 100%; }
+.hero-streaks span:nth-child(3) { width: 55%; }
+.hero-streaks span:nth-child(4) { width: 88%; }
+.hero-streaks span:nth-child(5) { width: 64%; }
+@keyframes hero-streaks {
+  0%, 24% { opacity: 0.95; }
+  30%, 47% { opacity: 0; }
+  60% { opacity: 0.95; }
+  78%, 100% { opacity: 0; }
+}
+
+.hero-content {
+  opacity: 0;
+  transform: translateY(12px);
+  animation: hero-content-in 0.7s ease-out 2.45s forwards;
+}
+@keyframes hero-content-in { to { opacity: 1; transform: translateY(0); } }
+
+/* Accessibility: no motion — show the final composed state immediately. */
+@media (prefers-reduced-motion: reduce) {
+  .hero-racer, .hero-streaks, .hero-skid { display: none; }
+  .hero-wordmark { animation: none; opacity: 1; clip-path: none; transform: none; }
+  .hero-underline { animation: none; transform: scaleX(1); }
+  .hero-content { animation: none; opacity: 1; transform: none; }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none;
+  }
+  .btn-primary {
+    @apply btn bg-brand text-white hover:bg-brand-dark;
+  }
+  .btn-outline {
+    @apply btn border border-gray-300 bg-white hover:bg-gray-100;
+  }
+  .btn-danger {
+    @apply btn bg-red-600 text-white hover:bg-red-700;
+  }
+  .input {
+    @apply w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand;
+  }
+  .label {
+    @apply mb-1 block text-sm font-medium text-gray-700;
+  }
+  .card {
+    @apply rounded-lg border border-gray-200 bg-white p-5 shadow-sm;
+  }
+  .badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
+  }
+  .th {
+    @apply px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-500;
+  }
+  .td {
+    @apply px-3 py-2 text-sm text-gray-800;
+  }
+}
