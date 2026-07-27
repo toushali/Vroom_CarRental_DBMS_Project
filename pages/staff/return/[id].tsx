@@ -9,7 +9,8 @@ function Inner() {
   const { id } = router.query; // rental_id
   const [rental, setRental] = useState<any>(null);
   const [inspectionId, setInspectionId] = useState<number | null>(null);
-  const [insp, setInsp] = useState({ overall_condition: "good", fuel_odometer_note: "", photo_url: "" });
+  const [insp, setInsp] = useState({ overall_condition: "good", fuel_odometer_note: "" });
+  const [photos, setPhotos] = useState<string[]>([""]);
   const [damages, setDamages] = useState<{ area: string; cost: string }[]>([]);
   const [ret, setRet] = useState({ odometer_in_km: "", fuel_level_in: "100" });
   const [bill, setBill] = useState<any>(null);
@@ -32,7 +33,7 @@ function Inner() {
           inspection_type: "post",
           overall_condition: insp.overall_condition,
           fuel_odometer_note: insp.fuel_odometer_note,
-          photos: insp.photo_url ? [{ url: insp.photo_url, caption: "Post-rental" }] : [],
+          photos: photos.filter((u) => u.trim()).map((url) => ({ url, caption: "Post-rental" })),
         }),
       });
       setInspectionId(inspection.inspection_id);
@@ -107,7 +108,13 @@ function Inner() {
               </select>
             </div>
             <input className="input" placeholder="Note" value={insp.fuel_odometer_note} onChange={(e) => setInsp({ ...insp, fuel_odometer_note: e.target.value })} />
-            <input className="input" placeholder="Photo URL (optional)" value={insp.photo_url} onChange={(e) => setInsp({ ...insp, photo_url: e.target.value })} />
+            <div className="space-y-2">
+              {photos.map((p, i) => (
+                <input key={i} className="input" placeholder="Photo URL (optional)" value={p}
+                  onChange={(e) => setPhotos(photos.map((x, idx) => (idx === i ? e.target.value : x)))} />
+              ))}
+              <button type="button" onClick={() => setPhotos([...photos, ""])} className="text-sm text-brand hover:underline">+ Add another photo</button>
+            </div>
             <button type="button" onClick={recordInspection} className="btn-outline">Record inspection</button>
           </div>
         )}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/useUser";
-import { fmtDate, money } from "@/lib/format";
+import { fmtDate } from "@/lib/format";
 import { Guard, PageTitle, StatusBadge } from "@/components/ui";
 
 function StaffInner() {
@@ -36,7 +36,10 @@ function StaffInner() {
             <ul className="divide-y divide-gray-100">
               {active.map((r) => (
                 <li key={r.reservation_id} className="flex items-center justify-between py-2 text-sm">
-                  <span>{r.model} · {r.customer_name}</span>
+                  <span className="flex items-center gap-2">
+                    {r.model} · {r.customer_name}
+                    {r.is_overdue && <StatusBadge status="overdue" />}
+                  </span>
                   <Link href={`/staff/return/${r.rental_id}`} className="btn-outline">Return</Link>
                 </li>
               ))}

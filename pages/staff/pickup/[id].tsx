@@ -8,7 +8,8 @@ function Inner() {
   const router = useRouter();
   const { id } = router.query; // reservation_id
   const [r, setR] = useState<any>(null);
-  const [form, setForm] = useState({ odometer_out_km: "", fuel_level_out: "100", overall_condition: "good", fuel_odometer_note: "", photo_url: "" });
+  const [form, setForm] = useState({ odometer_out_km: "", fuel_level_out: "100", overall_condition: "good", fuel_odometer_note: "" });
+  const [photos, setPhotos] = useState<string[]>([""]);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -19,13 +20,13 @@ function Inner() {
 
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm({ ...form, [k]: e.target.value });
+  const setPhoto = (i: number, v: string) => setPhotos(photos.map((p, idx) => (idx === i ? v : p)));
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErr("");
     setBusy(true);
     try {
-      // 1) create the rental (sets vehicle 'rented')
       const { rental } = await api<{ rental: any }>("/api/rentals", {
         method: "POST",
         body: JSON.stringify({
@@ -34,7 +35,6 @@ function Inner() {
           fuel_level_out: Number(form.fuel_level_out) || null,
         }),
       });
-      // 2) record the pre-rental inspection
       await api("/api/inspections", {
         method: "POST",
         body: JSON.stringify({
@@ -43,7 +43,7 @@ function Inner() {
           inspection_type: "pre",
           overall_condition: form.overall_condition,
           fuel_odometer_note: form.fuel_odometer_note,
-          photos: form.photo_url ? [{ url: form.photo_url, caption: "Pre-rental" }] : [],
+          photos: photos.filter((u) => u.trim()).map((url) => ({ url, caption: "Pre-rental" })),
         }),
       });
       router.push("/staff");
@@ -71,7 +71,15 @@ function Inner() {
           </select>
         </div>
         <div><label className="label">Inspection note</label><input className="input" value={form.fuel_odometer_note} onChange={set("fuel_odometer_note")} placeholder="e.g. minor scratch on rear bumper" /></div>
-        <div><label className="label">Photo URL (optional)</label><input className="input" value={form.photo_url} onChange={set("photo_url")} placeholder="https://…" /></div>
+        <div>
+          <label className="label">Inspection photos (URLs)</label>
+          <div className="space-y-2">
+            {photos.map((p, i) => (
+              <input key={i} className="input" value={p} onChange={(e) => setPhoto(i, e.target.value)} placeholder="https://…" />
+            ))}
+            <button type="button" onClick={() => setPhotos([...photos, ""])} className="text-sm text-brand hover:underline">+ Add another photo</button>
+          </div>
+        </div>
         <button className="btn-primary w-full" disabled={busy}>{busy ? "Creating rental…" : "Create rental & issue vehicle"}</button>
       </form>
     </div>

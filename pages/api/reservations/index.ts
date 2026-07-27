@@ -2,7 +2,7 @@ import { handler, requireAuth } from "@/lib/api";
 import { query, queryOne } from "@/lib/db";
 import { STAFF_ROLES } from "@/lib/auth";
 
-// GET reservations (own for customers, all/branch-scoped for staff).
+// GET reservations (own for customers; staff see their branch, admins see all).
 // POST create a reservation (FR-3.1).  Created as 'confirmed' so the database
 // enforces BR-1 (no overlap), BR-2 (no maintenance block) and BR-3 (verified,
 // class-matching licence) all at once.
@@ -14,16 +14,25 @@ export default handler({
       SELECT r.*, v.model, v.reg_no, v.image_url,
              pb.branch_name AS pickup_branch, db.branch_name AS dropoff_branch,
              c.name AS customer_name,
-             rn.rental_id
+             rn.rental_id, rn.rental_status,
+             (rn.rental_status = 'active' AND r.end_date < now()) AS is_overdue
       FROM reservations r
       JOIN vehicles v   ON v.vehicle_id = r.vehicle_id
       JOIN branches pb  ON pb.branch_id = r.pickup_branch_id
       JOIN branches db  ON db.branch_id = r.dropoff_branch_id
       JOIN customers c  ON c.customer_id = r.customer_id
       LEFT JOIN rentals rn ON rn.reservation_id = r.reservation_id`;
-    const rows = isStaff
-      ? await query(`${base} ORDER BY r.start_date DESC`)
-      : await query(`${base} WHERE r.customer_id = $1 ORDER BY r.start_date DESC`, [session.id]);
+
+    if (!isStaff) {
+      const rows = await query(`${base} WHERE r.customer_id = $1 ORDER BY r.start_date DESC`, [session.id]);
+      return res.status(200).json({ reservations: rows });
+    }
+    // FR-10.2: branch staff see only their own branch's reservations (by pickup
+    // branch); administrators (and staff with no branch) see all.
+    const scoped = session.role !== "administrator" && session.branch_id != null;
+    const rows = scoped
+      ? await query(`${base} WHERE r.pickup_branch_id = $1 ORDER BY r.start_date DESC`, [session.branch_id])
+      : await query(`${base} ORDER BY r.start_date DESC`);
     res.status(200).json({ reservations: rows });
   },
 

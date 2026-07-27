@@ -67,15 +67,22 @@ async function main() {
     [customer.name, customer.email, hash, customer.phone, customer.address, customer.dob]
   );
   const customerId = c.rows[0].customer_id;
-  const lic = await pool.query("SELECT 1 FROM driving_licences WHERE customer_id = $1", [customerId]);
-  if (lic.rowCount === 0) {
-    await pool.query(
-      `INSERT INTO driving_licences (customer_id, category, issuing_state, issuing_date, is_verified)
-       VALUES ($1, 'LMV', 'Karnataka', '2018-03-01', TRUE)`,
-      [customerId]
+  // Verified licences: LMV (cars) + MCWG/MCWOG (bikes & scooters) so the demo
+  // customer can book anything in the catalogue.
+  for (const cls of ["LMV", "MCWG", "MCWOG"]) {
+    const lic = await pool.query(
+      "SELECT 1 FROM driving_licences WHERE customer_id = $1 AND category = $2",
+      [customerId, cls]
     );
+    if (lic.rowCount === 0) {
+      await pool.query(
+        `INSERT INTO driving_licences (customer_id, category, issuing_state, issuing_date, is_verified)
+         VALUES ($1, $2, 'Karnataka', '2018-03-01', TRUE)`,
+        [customerId, cls]
+      );
+    }
   }
-  console.log(`  customer ${customer.email} (verified LMV licence)`);
+  console.log(`  customer ${customer.email} (verified LMV + MCWG + MCWOG licences)`);
 
   await pool.end();
   console.log(`\nDone. All demo accounts use password: ${PASSWORD}`);

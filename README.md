@@ -57,11 +57,16 @@ Open **SQL Shell (psql)** (Start menu), press Enter through the prompts, enter y
 CREATE DATABASE vroom;
 \c vroom
 \i 'D:/Vroom/db/schema.sql'   -- tables, constraints, BR-1..BR-4 triggers, indexes, views
-\i 'D:/Vroom/db/seed.sql'     -- demo branches, categories, vehicles
+\i 'D:/Vroom/db/seed.sql'     -- demo branches, categories, vehicles (9 categories, 17 cars & bikes)
 ```
 
 Use **forward slashes** in the paths, even on Windows. Expected: a stream of `CREATE …`
-messages ending in `COMMIT`, then `INSERT 0 2`, `INSERT 0 3`, `INSERT 0 6`.
+messages ending in `COMMIT`, then several `INSERT 0 N` lines and a final `COMMIT`.
+
+> **Resetting the database:** `db/schema.sql` starts by dropping every table, so you can
+> re-run it any time to get a clean schema, then re-run `db/seed.sql` (catalogue) and
+> `npm run seed:users` (accounts) to refill. `db/seed.sql` loads all 9 categories and 17
+> cars & bikes with correct images.
 
 ### 3.3 Install dependencies
 
@@ -110,7 +115,7 @@ Open **http://localhost:3000**.
 | 2 | `staff@vroom.example` | `password123` | **Branch Staff** | Confirm reservations, verify licences, pickup, return, generate & settle bills |
 | 3 | `manager@vroom.example` | `password123` | **Fleet Manager** | Manage vehicles & categories, availability blocks, utilization & revenue reports |
 | 4 | `tech@vroom.example` | `password123` | **Maintenance Technician** | Schedule/close maintenance jobs (auto-blocks the vehicle, sets out-of-service) |
-| 5 | `customer@vroom.example` | `password123` | **Customer** | Browse, reserve, view bookings & bills, manage licences. **Has a verified LMV licence** so it can book immediately |
+| 5 | `customer@vroom.example` | `password123` | **Customer** | Browse, reserve, view bookings & bills, manage licences. **Has verified LMV + MCWG + MCWOG licences** so it can book both cars and bikes immediately |
 
 You can also create a brand-new customer from the **Register** page. New staff/admins are
 created **inside the app** by an administrator (Admin → Staff & roles) — there is no
@@ -147,6 +152,22 @@ roles. Each login lands on its own home page, and the top-nav only shows section
 > **pickup → return → billing** from *Staff → Reservations & licences*. Any `pending`
 > reservation there has a **Confirm** button.
 
+### Feature highlights
+
+- **Cars *and* bikes** — the catalogue has 9 categories and 17 vehicles (SUVs, sedans, hatchbacks,
+  MPV, luxury, plus scooters and motorcycles). Bikes require a two-wheeler licence class
+  (**MCWG**/**MCWOG**), which the BR-3 licence check enforces.
+- **Branch scoping (FR-10.2)** — branch staff see only their **own branch's** reservations and bills;
+  administrators see all branches.
+- **Overdue rentals (FR-4.3)** — an active rental past its end date is badged **overdue** on the
+  staff dashboard.
+- **Report period (FR-9.2)** — the Reports page has a **from/to** date filter for revenue per category.
+- **Multi-photo inspections (FR-5.3)** — pickup/return let staff attach several photo URLs per inspection.
+- **Admin depth** — full branch **create/edit/delete**, and **customer suspend/reactivate**
+  (Admin → Customers). A suspended customer is blocked at login.
+
+See `plan/gap-analysis.md` for the full FSD-vs-built coverage table.
+
 ---
 
 ## 6. Business rules — enforced in the database (FSD §7)
@@ -175,7 +196,7 @@ lib/                   # db pool, auth (bcrypt/JWT), api guards, formatting
 pages/                 # React screens (Pages Router)
 pages/api/             # Node.js REST endpoints
 components/            # Layout (role-aware nav), shared UI
-plan/                  # buildplan.md, db-plan.md, frontend-plan.md
+
 ```
 
 Reports read straight from database **views**: `v_fleet_utilization`, `v_revenue_per_category`,
@@ -200,4 +221,3 @@ Reports read straight from database **views**: `v_fleet_utilization`, `v_revenue
 
 - Payment is recorded manually (no payment gateway).
 - Inspection photos use a URL field (object storage is a future enhancement).
-- See `plan/buildplan.md` for the full design rationale and FR mapping.
