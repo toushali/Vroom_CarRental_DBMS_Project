@@ -5,6 +5,8 @@ rental lifecycle: customer registration & licence verification, a searchable cat
 date-range availability, reservations with one-way drop-off, pickup & return, inspections &
 damage reports, itemized billing, maintenance, and management reports.
 
+**Author** : Toushali Banerjee, Arghya Sardar, Debolina Dey
+
 ---
 
 ## 1. Technology stack (as specified in the FSD)

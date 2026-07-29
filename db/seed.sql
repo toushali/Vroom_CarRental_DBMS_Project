@@ -40,7 +40,7 @@ INSERT INTO vehicle_categories
   (name, licence_class_required, description, base_rate_per_day, extra_km_charge, fuel_surcharge_rate, max_km_per_day) VALUES
   ('MPV',           'LMV',   '7-seater people carriers',           3000, 12, 4, 300),
   ('Luxury Sedan',  'LMV',   'Premium chauffeur-grade sedans',     6000, 20, 5, 250),
-  ('Scooter',       'MCWOG', 'Gearless scooters, easy city rides',  400,  3, 2, 150),
+  ('Scooter',       'MCWG', 'Gearless scooters, easy city rides',  400,  3, 2, 150),
   ('Commuter Bike', 'MCWG',  'Everyday geared motorcycles',         500,  3, 2, 200),
   ('Cruiser Bike',  'MCWG',  'Relaxed long-distance cruisers',     1200,  5, 3, 250),
   ('Sport Bike',    'MCWG',  'High-performance motorcycles',       1500,  6, 3, 200);

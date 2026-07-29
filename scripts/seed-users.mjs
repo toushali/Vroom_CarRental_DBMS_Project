@@ -69,7 +69,7 @@ async function main() {
   const customerId = c.rows[0].customer_id;
   // Verified licences: LMV (cars) + MCWG/MCWOG (bikes & scooters) so the demo
   // customer can book anything in the catalogue.
-  for (const cls of ["LMV", "MCWG", "MCWOG"]) {
+  for (const cls of ["LMV", "MCWG"]) {
     const lic = await pool.query(
       "SELECT 1 FROM driving_licences WHERE customer_id = $1 AND category = $2",
       [customerId, cls]
@@ -82,7 +82,7 @@ async function main() {
       );
     }
   }
-  console.log(`  customer ${customer.email} (verified LMV + MCWG + MCWOG licences)`);
+  console.log(`  customer ${customer.email} (verified LMV + MCWG licences)`);
 
   await pool.end();
   console.log(`\nDone. All demo accounts use password: ${PASSWORD}`);
